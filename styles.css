@@ -1,0 +1,73 @@
+.cycletracker {
+  display: grid;
+  gap: var(--size-4-4);
+}
+
+.cycletracker .cycletracker-heading,
+.cycletracker .cycletracker-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--size-4-2);
+}
+
+.cycletracker .cycletracker-heading { justify-content: space-between; }
+.cycletracker :is(h3, h4, p, dl, dd, table) { margin: 0; }
+
+.cycletracker .cycletracker-estimate {
+  background: var(--background-secondary);
+  border: 1px solid var(--interactive-accent);
+  border-radius: var(--radius-m);
+  padding: var(--size-4-4);
+}
+
+.cycletracker .cycletracker-estimate > h4 { font-weight: 400; }
+
+.cycletracker .cycletracker-estimate-date {
+  font-size: 1.75em;
+  font-weight: var(--font-bold, 700);
+  line-height: 1.2;
+  margin-block: var(--size-4-1);
+}
+
+.cycletracker :is(.cycletracker-past, .cycletracker-flag) {
+  display: inline-block;
+  border-radius: var(--radius-s);
+  padding: 0 var(--size-4-2);
+  font-size: var(--font-ui-small);
+  background: var(--background-modifier-hover);
+}
+
+.cycletracker .cycletracker-past { color: var(--text-accent); }
+.cycletracker .cycletracker-flag {
+  color: var(--text-warning);
+  margin-inline-start: var(--size-4-1);
+}
+
+.cycletracker .cycletracker-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--size-4-2);
+}
+
+.cycletracker .cycletracker-stats > div {
+  border: 1px solid var(--interactive-accent);
+  border-radius: var(--radius-m);
+  padding: var(--size-4-2) var(--size-4-3);
+}
+
+.cycletracker .cycletracker-stats dd { font-weight: var(--font-semibold); }
+.cycletracker .cycletracker-stats dt,
+.cycletracker .cycletracker-estimate > h4,
+.cycletracker .cycletracker-estimate-info,
+.cycletracker .cycletracker-history-info {
+  font-size: var(--font-ui-small);
+}
+
+.cycletracker .cycletracker-table { overflow-x: auto; }
+.cycletracker .cycletracker-table table { width: 100%; }
+.cycletracker .cycletracker-date { margin-inline-start: var(--size-4-1); }
+.cycletracker .cycletracker-date:first-child { margin-inline-start: 0; }
+.cycletracker .cycletracker-help { color: var(--text-muted); }
+.cycletracker .cycletracker-help summary { cursor: pointer; }
+.cycletracker .cycletracker-help > p { margin-block-start: var(--size-4-2); }

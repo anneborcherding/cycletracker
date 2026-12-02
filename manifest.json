@@ -1,0 +1,9 @@
+{
+  "id": "cycletracker",
+  "name": "CycleTracker",
+  "version": "1.0.0",
+  "minAppVersion": "1.4.4",
+  "description": "Record period starts and calculate cycle statistics.",
+  "author": "Anne Borcherding",
+  "isDesktopOnly": false
+}

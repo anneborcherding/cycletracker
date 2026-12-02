@@ -1,0 +1,14 @@
+{
+  "name": "cycletracker",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --platform=browser --format=cjs --target=es2020 --external:obsidian --outfile=main.js",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
