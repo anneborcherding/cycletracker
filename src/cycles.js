@@ -1,10 +1,11 @@
 const dayMilliseconds = 86_400_000;
 const isoDate = '\\d{4}-\\d{2}-\\d{2}';
+const trackerDate = new RegExp(`^${isoDate}$`);
 const dateLine = new RegExp(`^- (${isoDate})$`);
 const choiceLine = new RegExp(`^- (Include|Exclude) (${isoDate}) → (${isoDate})$`);
 
 export function dayNumber(date) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Enter a valid calendar date.');
+  if (!trackerDate.test(date)) throw new Error('Enter a valid calendar date.');
   const time = Date.parse(`${date}T00:00:00Z`);
   if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 10) !== date) {
     throw new Error('Enter a valid calendar date.');
@@ -15,7 +16,7 @@ export function dayNumber(date) {
 export function todayDate(now = new Date()) {
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
+  return `${String(now.getFullYear()).padStart(4, '0')}-${month}-${day}`;
 }
 
 export function parseTracker(source) {
@@ -94,7 +95,8 @@ export function summarize({ dates, choices }, today) {
 }
 
 export function estimateOvulation({ count, estimate, last }, today) {
-  if (count < 3 || !estimate) return null;
+  // A valid last start can produce an extended ISO year beyond 9999.
+  if (count < 3 || !trackerDate.test(estimate)) return null;
   const next = dayNumber(estimate);
   if (next - 16 < dayNumber(last)) return null;
   const dateBefore = (days) => new Date((next - days) * dayMilliseconds).toISOString().slice(0, 10);

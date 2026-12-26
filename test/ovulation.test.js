@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { estimateOvulation, parseTracker, summarize } from '../src/cycles.js';
+import { estimateOvulation, parseTracker, summarize, todayDate } from '../src/cycles.js';
 
 const today = '2027-03-10';
 const history = '- 2026-12-07\n- 2027-01-04\n- 2027-02-01\n- 2027-03-01';
@@ -62,4 +62,31 @@ test('short cycles suppress inconsistent dates and fractional means round once',
   assert.equal(rounded.mean, 28.5);
   assert.equal(rounded.estimate, '2027-04-29');
   assert.equal(estimateOvulation(rounded, today).central, '2027-04-15');
+});
+
+test('extended forecasts preserve period statistics and omit ovulation', () => {
+  for (const [source, expected] of [
+    ['- 9999-10-29\n- 9999-11-14\n- 9999-11-30\n- 9999-12-16', '+010000-01-01'],
+    ['- 2026-01-01\n- 2026-01-29\n- 2026-02-26\n- 9999-12-01', '+012657-11-20'],
+  ]) {
+    const summary = summarize(parseTracker(source), today);
+    assert.equal(summary.estimate, expected);
+    assert.equal(summary.rows.length, 3);
+    assert.equal(summary.count, 3);
+    assert.equal(estimateOvulation(summary, today), null);
+    assert.throws(() => parseTracker('- ' + expected), /invalid/);
+  }
+});
+
+test('the last four-digit forecast allows a range starting on the latest period', () => {
+  const state = parseTracker('- 9999-10-28\n- 9999-11-13\n- 9999-11-29\n- 9999-12-15');
+  const summary = summarize(state, '9999-12-15');
+  assert.equal(summary.estimate, '9999-12-31');
+  assert.deepEqual(estimateOvulation(summary, '9999-12-15'), {
+    start: '9999-12-15', end: '9999-12-21', central: '9999-12-17', daysUntil: 2, past: false,
+  });
+});
+
+test('local dates preserve leading zeros in the year', () => {
+  assert.equal(todayDate(new Date(999, 0, 2)), '0999-01-02');
 });
