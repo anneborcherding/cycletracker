@@ -2,9 +2,9 @@
 
 ## What is this?
 
-A simple and minimalistic option to keep track of your cycle. You record the first day of each period, and the tracker shows you statistical data on it: how long your cycles have been, how much their lengths vary, and when your next period might start.
+Record the first day of each period in an Obsidian note. CycleTracker shows how long your cycles are, how much they vary, and when your next period might start. Once you include three completed cycles, you can also see an estimated ovulation range.
 
-![CycleTracker in Obsidian](images/screenshot.png)
+![CycleTracker in Obsidian showing the estimated next period and ovulation range side by side above cycle statistics and history](images/screenshot.png)
 
 ## Features
 
@@ -13,17 +13,19 @@ A simple and minimalistic option to keep track of your cycle. You record the fir
 - **See how your cycles vary.** The summary shows your average cycle length, the median, and how closely your included cycles match in length.
 - **Choose which cycles count.** Use the **Include** checkboxes, **Select all**, or **Clear selection** to update the summary and estimate. Once you have four completed cycles, CycleTracker can flag unusually short or long cycles and leave them out by default. You can include them anytime.
 - **See when your next period might start.** CycleTracker estimates the date from your most recent period start and the average length of the cycles you included. Open **About these estimates** below the table to see how the numbers are calculated.
+- **See an estimated ovulation range.** With at least three completed cycles included, CycleTracker shows a range 10–16 days before the estimated next period. The countdown refers to the approximate date 14 days before that period. Actual timing can fall outside the range. Period dates cannot confirm ovulation. Do not use this estimate for contraception. Turn off **Show estimated ovulation** in CycleTracker settings to hide it across this vault.
 
 ## Where are my dates stored?
 
-CycleTracker saves dates and your cycle selections as Markdown in the note. The dates stay readable in the note's source if you disable the plugin. Calculations run on your device and work offline. Your note follows your vault's usual sync and sharing settings.
+CycleTracker saves dates and your cycle selections as Markdown in the note. The dates stay readable in the note's source if you disable the plugin. Calculations run on your device and work offline. Your note follows your vault's usual sync and sharing settings. The visibility switch is saved in plugin settings. Estimated dates are never stored.
 
 ## Troubleshooting
 
 | Problem | What to try |
 | --- | --- |
 | You see a code block with dates. | Switch the note to **Reading view** to use the tracker. |
-| There's no estimated date. | Record at least two period starts and check that at least one completed cycle is selected in the **Include** column. |
+| There's no next-period estimate. | Record at least two period starts and check that at least one completed cycle is selected in the **Include** column. |
+| The ovulation range is missing. | Check that **Settings → CycleTracker → Show estimated ovulation** is on. Record at least four period starts and check that **Cycle history** shows at least three included cycles. CycleTracker also hides the range if it would begin before your most recent period start. |
 
 ## Installation Instructions
 

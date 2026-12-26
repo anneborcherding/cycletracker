@@ -71,3 +71,19 @@
 .cycletracker .cycletracker-help { color: var(--text-muted); }
 .cycletracker .cycletracker-help summary { cursor: pointer; }
 .cycletracker .cycletracker-help > p { margin-block-start: var(--size-4-2); }
+
+.cycletracker .cycletracker-estimates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--size-4-3);
+}
+
+.cycletracker .cycletracker-estimate-date {
+  overflow-wrap: anywhere;
+}
+
+.cycletracker .cycletracker-range > span {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+}
