@@ -92,3 +92,18 @@ export function summarize({ dates, choices }, today) {
   const daysPast = Math.max(0, -daysUntil);
   return { rows, count, last, mean, median: median(included), sd, estimate, daysPast, daysUntil: Math.max(0, daysUntil) };
 }
+
+export function estimateOvulation({ count, estimate, last }, today) {
+  if (count < 3 || !estimate) return null;
+  const next = dayNumber(estimate);
+  if (next - 16 < dayNumber(last)) return null;
+  const dateBefore = (days) => new Date((next - days) * dayMilliseconds).toISOString().slice(0, 10);
+  const current = dayNumber(today);
+  return {
+    start: dateBefore(16),
+    end: dateBefore(10),
+    central: dateBefore(14),
+    daysUntil: next - 14 - current,
+    past: current > next - 10,
+  };
+}

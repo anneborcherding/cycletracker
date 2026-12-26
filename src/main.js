@@ -1,5 +1,5 @@
-import { MarkdownRenderChild, Menu, Modal, Notice, Plugin, TFile } from 'obsidian';
-import { dayNumber, parseTracker, summarize, todayDate } from './cycles.js';
+import { MarkdownRenderChild, Menu, Modal, Notice, Plugin, PluginSettingTab, Setting, TFile } from 'obsidian';
+import { dayNumber, estimateOvulation, parseTracker, summarize, todayDate } from './cycles.js';
 import { updateTracker } from './block.js';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
@@ -10,6 +10,37 @@ const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2
 
 function formatDate(date) {
   return date ? dateFormat.format(new Date(`${date}T00:00:00Z`)) : '—';
+}
+
+const monthDayFormat = new Intl.DateTimeFormat(undefined, {
+  month: 'long', day: 'numeric', timeZone: 'UTC',
+});
+
+function countdown(offset) {
+  if (!offset) return 'Today';
+  const days = Math.abs(offset);
+  const duration = days + (days === 1 ? ' day' : ' days');
+  return offset < 0 ? duration + ' ago' : 'in ' + duration;
+}
+
+function renderOvulation(parent, range) {
+  const tile = parent.createDiv({ cls: 'cycletracker-estimate' });
+  tile.createEl('h4', { text: 'Estimated ovulation range' });
+  const dates = tile.createDiv({ cls: 'cycletracker-estimate-date cycletracker-range' });
+  const parts = dateFormat.formatRangeToParts?.(new Date(range.start), new Date(range.end));
+  const split = parts?.findIndex((part) => part.source === 'endRange');
+  // Keep the localized separator with the start and any shared suffix with the end.
+  const groups = split > 0
+    ? [parts.slice(0, split), parts.slice(split)].map((group) => group.map((part) => part.value).join(''))
+    : [formatDate(range.start) + ' – ', formatDate(range.end)];
+  const start = groups[0].trimEnd();
+  dates.createSpan({ text: start });
+  dates.appendText(groups[0].slice(start.length));
+  dates.createEl('wbr');
+  dates.createSpan({ text: groups[1] });
+  const info = tile.createDiv({ cls: 'cycletracker-actions cycletracker-estimate-info' });
+  info.createSpan({ text: 'Around ' + monthDayFormat.format(new Date(range.central)) });
+  info.createSpan({ cls: 'cycletracker-past', text: range.past ? 'Past estimate' : countdown(range.daysUntil) });
 }
 
 function formatDays(value) {
@@ -93,15 +124,18 @@ class RemoveDialog extends Modal {
 }
 
 class TrackerView extends MarkdownRenderChild {
-  constructor(app, element, source, context) {
+  constructor(plugin, element, source, context) {
     super(element);
-    this.app = app;
+    this.plugin = plugin;
+    this.app = plugin.app;
     this.source = source;
     this.context = context;
     this.busy = false;
   }
 
   onload() {
+    this.plugin.views.add(this);
+    this.register(() => this.plugin.views.delete(this));
     this.render();
     this.registerInterval(window.setInterval(() => {
       if (this.renderDate !== todayDate() && !this.busy) this.render();
@@ -199,16 +233,19 @@ class TrackerView extends MarkdownRenderChild {
     header.createEl('h3', { text: 'CycleTracker' });
     button(header, 'Add period start', () => this.editDate(), 'mod-cta');
 
-    const estimate = root.createDiv({ cls: 'cycletracker-estimate' });
+    const estimates = root.createDiv({ cls: 'cycletracker-estimates' });
+    const estimate = estimates.createDiv({ cls: 'cycletracker-estimate' });
     estimate.createEl('h4', { text: 'Estimated next period' });
     estimate.createDiv({ text: formatDate(summary.estimate), cls: 'cycletracker-estimate-date' });
-    const days = summary.daysPast || summary.daysUntil;
-    if (days) {
-      const unit = days === 1 ? 'day' : 'days';
+    if (summary.daysPast || summary.daysUntil) {
       estimate.createDiv({
-        text: summary.daysPast ? `${days} ${unit} ago` : `in ${days} ${unit}`,
+        text: countdown(summary.daysUntil - summary.daysPast),
         cls: 'cycletracker-past',
       });
+    }
+    if (this.plugin.showOvulation) {
+      const range = estimateOvulation(summary, this.renderDate);
+      if (range) renderOvulation(estimates, range);
     }
     if (!summary.count) {
       estimate.createDiv({
@@ -261,6 +298,11 @@ class TrackerView extends MarkdownRenderChild {
     const variabilityHelp = about.createEl('p');
     variabilityHelp.createEl('strong', { text: 'Variability (SD)' });
     variabilityHelp.appendText(' shows how much the cycle lengths you’ve included differ from one another. A smaller number means they’re closer in length.');
+    if (this.plugin.showOvulation) {
+      about.createEl('p', {
+        text: 'With at least three completed cycles selected, we estimate ovulation about 14 days before your estimated next period. The range shows 10 to 16 days before that date. Your next period may come earlier or later, especially if your cycles vary. Ovulation can fall outside this range even with regular cycles. Period dates alone cannot confirm ovulation. Do not use this estimate for contraception.',
+      });
+    }
   }
 
   renderTable(root, state, rows) {
@@ -309,15 +351,67 @@ class TrackerView extends MarkdownRenderChild {
   }
 }
 
+class TrackerSettings extends PluginSettingTab {
+  constructor(plugin) {
+    super(plugin.app, plugin);
+    this.plugin = plugin;
+  }
+
+  display() {
+    const plugin = this.plugin;
+    this.containerEl.empty();
+    new Setting(this.containerEl)
+      .setName('Show estimated ovulation')
+      .setDesc('Display the estimated range in all trackers with at least three included cycles.')
+      .addToggle((toggle) => {
+        toggle.setValue(plugin.showOvulation).setDisabled(!plugin.settings || plugin.saving);
+        toggle.onChange(async (enabled) => {
+          plugin.saving = true;
+          toggle.setDisabled(true);
+          const settings = { ...plugin.settings, showOvulation: enabled };
+          try {
+            await plugin.saveData(settings);
+            plugin.settings = settings;
+          } catch {
+            new Notice('Could not save CycleTracker settings. Try again.');
+          } finally {
+            plugin.saving = false;
+          }
+          if (!plugin.active) return;
+          this.display();
+          for (const view of plugin.views) view.render();
+        });
+      });
+  }
+}
+
 export default class CycleTracker extends Plugin {
-  onload() {
+  get showOvulation() {
+    return this.settings != null && this.settings.showOvulation !== false;
+  }
+
+  async onload() {
+    this.active = true;
+    this.views = new Set();
+    this.register(() => {
+      this.active = false;
+      this.views.clear();
+    });
+    try {
+      this.settings = (await this.loadData()) ?? {};
+    } catch {
+      this.settings = null;
+      new Notice('Could not load CycleTracker settings. Reload the plugin to retry.');
+    }
+    if (!this.active) return;
+    this.addSettingTab(new TrackerSettings(this));
     this.addCommand({
       id: 'insert-tracker',
       name: 'Insert cycle tracker',
       editorCallback: (editor) => editor.replaceSelection('\n```cycletracker\n```\n'),
     });
     this.registerMarkdownCodeBlockProcessor('cycletracker', (source, element, context) => {
-      context.addChild(new TrackerView(this.app, element, source, context));
+      context.addChild(new TrackerView(this, element, source, context));
     });
   }
 }
